@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Market Prediction - Bioinspired ML</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .model-stats {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .model-stats h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+        
+        .prediction-form {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .result-box {
+            display: none;
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-top: 20px;
+            border: 2px solid #667eea;
+        }
+        
+        .result-box.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .result-header h2 {
+            color: #333;
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+        
+        .prediction-up {
+            color: #28a745;
+            font-size: 3em;
+            font-weight: bold;
+        }
+        
+        .prediction-down {
+            color: #dc3545;
+            font-size: 3em;
+            font-weight: bold;
+        }
+        
+        .result-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .detail-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        
+        .detail-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .detail-value {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #666;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📈 Stock Market Analysis</h1>
+        <p class="subtitle">Bioinspired Machine Learning using Genetic Algorithm + Random Forest</p>
+        
+        <div class="model-stats">
+            <h3>🤖 Model Information</h3>
+            <div class="stat-item">
+                <span>Test Accuracy:</span>
+                <span><strong>{{ accuracy|round(2) }}%</strong></span>
+            </div>
+            <div class="stat-item">
+                <span>Algorithm:</span>
+                <span><strong>Random Forest (100 trees)</strong></span>
+            </div>
+            <div class="stat-item">
+                <span>Feature Selection:</span>
+                <span><strong>Genetic Algorithm</strong></span>
+            </div>
+            <div class="stat-item">
+                <span>Features Used:</span>
+                <span><strong>{{ features|length }}</strong></span>
+            </div>
+        </div>
+        
+        <div class="prediction-form">
+            <form id="predictionForm">
+                <div class="form-group">
+                    <label for="stock_symbol">Enter Stock Symbol:</label>
+                    <input type="text" 
+                           id="stock_symbol" 
+                           name="stock_symbol" 
+                           placeholder="e.g., AAPL, GOOGL, MSFT, TSLA" 
+                           value="AAPL"
+                           required>
+                </div>
+                <button type="submit">🔮 Predict Tomorrow's Movement</button>
+            </form>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 10px;">Analyzing stock data...</p>
+            </div>
+            
+            <div class="error" id="error"></div>
+        </div>
+        
+        <div class="result-box" id="resultBox">
+            <div class="result-header">
+                <h2 id="stockSymbol"></h2>
+                <div id="prediction"></div>
+            </div>
+            
+            <div class="result-details">
+                <div class="detail-item">
+                    <div class="detail-label">Confidence</div>
+                    <div class="detail-value" id="confidence"></div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Current Price</div>
+                    <div class="detail-value" id="currentPrice"></div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Today's Change</div>
+                    <div class="detail-value" id="priceChange"></div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Data Date</div>
+                    <div class="detail-value" id="date"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const resultBox = document.getElementById('resultBox');
+            
+            // Show loading, hide results and errors
+            loading.style.display = 'block';
+            error.style.display = 'none';
+            resultBox.classList.remove('show');
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                loading.style.display = 'none';
+                
+                if (data.error) {
+                    error.textContent = data.error;
+                    error.style.display = 'block';
+                } else {
+                    // Show results
+                    document.getElementById('stockSymbol').textContent = data.symbol;
+                    
+                    const predictionDiv = document.getElementById('prediction');
+                    predictionDiv.textContent = data.prediction;
+                    predictionDiv.className = data.prediction.includes('UP') ? 'prediction-up' : 'prediction-down';
+                    
+                    document.getElementById('confidence').textContent = data.confidence;
+                    document.getElementById('currentPrice').textContent = data.current_price;
+                    document.getElementById('priceChange').textContent = data.price_change;
+                    document.getElementById('date').textContent = data.date;
+                    
+                    resultBox.classList.add('show');
+                }
+            } catch (err) {
+                loading.style.display = 'none';
+                error.textContent = 'Error: Could not connect to server';
+                error.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
